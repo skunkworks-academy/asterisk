@@ -34,7 +34,7 @@ Use an isolated disposable Ubuntu VM with unprivileged Asterisk, restricted SIP/
 
 The Asterisk REST Interface exposes channels, bridges and Stasis applications. An eventual isolated AST-107 starter must enable authenticated, authorised ARI only within its separate management boundary, use a verified TLS or loopback-only design, inject secrets at runtime, and implement negative authorisation and call-scope tests. No credentials or exposed listener is supplied here.
 
-Example of an originate request body expressed as conceptual parameters, not a runnable AST-102 operation:
+Example of the conceptual POST /channels query parameters represented as JSON for readability (not an HTTP request body or runnable AST-102 operation):
 
 ~~~json
 {
