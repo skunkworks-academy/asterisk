@@ -1,104 +1,62 @@
-# 🛠️ Asterisk + ARI — Skunkworks Academy Edition
+# Mastering Asterisk — Skunkworks Academy reference
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/skunkworks-academy/asterisk?style=social)](https://github.com/skunkworks-academy/asterisk/stargazers)
-[![Watchers](https://img.shields.io/github/watchers/skunkworks-academy/asterisk?style=social)](https://github.com/skunkworks-academy/asterisk/watchers)
-[![Forks](https://img.shields.io/github/forks/skunkworks-academy/asterisk?style=social)](https://github.com/skunkworks-academy/asterisk/network/members)
+**Status:** Curriculum reference under review; no accepted container image or provisioned live runtime is supplied by this repository.
 
-> A fully containerized **Asterisk** server with **ARI (Asterisk REST Interface)** enabled — designed for rapid prototyping, training, and scalable VoIP application development.
+## Supported baseline
 
----
+Asterisk 22.12.0 LTS is the proposed first AST-102 runtime candidate, based on the upstream November 2026 release listing. Asterisk 24 LTS is the forward-compatibility target. Verify current security advisories, source provenance, SHA-256, build prerequisites and runtime acceptance before every cohort. Asterisk 18 is end-of-life; the legacy SIP channel driver was removed in Asterisk 21. PJSIP is the supported teaching standard.
 
-## 📽️ Demo Preview
+## Learning pathway and ownership
 
-![Asterisk ARI in Action](https://upload.wikimedia.org/wikipedia/commons/4/4f/Voip-diagram.gif)
-> *Example of SIP and VoIP signaling, representative of ARI flow control.*
+| Resource | Purpose |
+|---|---|
+| [Mastering Asterisk course outline](https://github.com/skunkworks-academy/www/blob/main/asterisk/course-outline.md) | Curriculum, outcomes, lesson routes and Academy learning pillars |
+| [AST-101 PBX Foundations](https://github.com/skunkworks-academy/labs-guides/tree/main/tracks/asterisk/AST-101) | Independent design exercise |
+| [AST-102 Installation and Configuration](https://github.com/skunkworks-academy/labs-guides/tree/main/tracks/asterisk/AST-102) | Draft independent live practical, config generator, rubric and evidence |
+| [Runtime acceptance contract](docs/runtime-acceptance.md) | Instructor build, isolation, evidence and release gates |
 
----
+No cumulative final project. Later ARI, conferencing, voicemail, security and troubleshooting assessments remain separately planned. The lab guide owns executable configuration; do not maintain a conflicting second copy.
 
-## 🚀 Key Features
+## Reference architecture
 
-- 🎧 Asterisk 18+ preconfigured with [ARI](https://wiki.asterisk.org/wiki/display/AST/Asterisk+13+ARI+Guide)
-- 🔐 Secure RESTful API access to manage calls and channels
-- 🧱 Modular for SIP, WebRTC, and PSTN gateway extensions
-- 📦 Lightweight setup for Docker and bare metal
-- 📚 Ideal for labs, training, and custom telecom applications
+~~~text
+Private per-learner sandbox (no Internet or PSTN)
+  synthetic client 1000 ---- SIP/RTP ----+
+  synthetic client 1001 ---- SIP/RTP ----+--> Asterisk 22 LTS / PJSIP
+  synthetic client 1002 ---- SIP/RTP ----+    internal context
+                                             endpoint -> auth + AoR -> contact
+                                             local instructor CLI
+~~~
 
----
+Use an isolated disposable Ubuntu VM with unprivileged Asterisk, restricted SIP/RTP, distinct random credentials and no public port exposure. AST-102 disables HTTP, ARI and AMI. No production infrastructure or real call provider is needed. The previous README advertised Docker Compose and a configured ARI server; the expected Dockerfile, compose files and root configuration paths were not present in the inspected repository, so no runnable image or command is claimed.
 
-## 📦 Installation
+## ARI — later independent module (planned)
 
-```bash
-git clone https://github.com/skunkworks-academy/asterisk.git
-cd asterisk
-docker-compose up -d
-```
-| Default ARI is exposed at: http://localhost:8088/ari
+The Asterisk REST Interface exposes channels, bridges and Stasis applications. An eventual isolated AST-107 starter must enable authenticated, authorised ARI only within its separate management boundary, use a verified TLS or loopback-only design, inject secrets at runtime, and implement negative authorisation and call-scope tests. No credentials or exposed listener is supplied here.
 
-## 🔐 Authentication
-Update ari.conf:
+Example of the conceptual POST /channels query parameters represented as JSON for readability (not an HTTP request body or runnable AST-102 operation):
 
-``` ini
-Copy
-Edit
-[skunkuser]
-type = user
-read_only = no
-password = strongpassword
-```
+~~~json
+{
+  "endpoint": "PJSIP/1000",
+  "extension": "1001",
+  "context": "internal",
+  "priority": 1,
+  "timeout": 20
+}
+~~~
 
-Access via:
+The eventual lab must verify the official POST /channels API, permissions, endpoint registration, context and bounded call lifecycle. Do not enable ARI merely to run AST-102.
 
-``` bash
-Copy
-Edit
-curl -u skunkuser:strongpassword http://localhost:8088/ari/channels
-```
+## Official resources
 
-## 🧰 API Usage Examples
-- 📞 List active channels:
+- [Asterisk versions](https://docs.asterisk.org/About-the-Project/Asterisk-Versions/)
+- [Official source downloads](https://downloads.asterisk.org/pub/telephony/asterisk/)
+- [Installing from source](https://docs.asterisk.org/Getting-Started/Installing-Asterisk/Installing-Asterisk-From-Source/)
+- [PJSIP configuration relationships](https://docs.asterisk.org/Configuration/Channel-Drivers/SIP/Configuring-res_pjsip/PJSIP-Configuration-Sections-and-Relationships/)
+- [PJSIP authentication](https://docs.asterisk.org/Configuration/Channel-Drivers/SIP/Configuring-res_pjsip/PJSIP-Authentication/)
+- [Asterisk 22 ARI channels API](https://docs.asterisk.org/Asterisk_22_Documentation/API_Documentation/Asterisk_REST_Interface/Channels_REST_API/)
 
-``` bash
-Copy
-Edit
-curl -u skunkuser:strongpassword http://localhost:8088/ari/channels
-```
+## Licence
 
-- ➕ Originate a new call:
-
-``` bash
-Copy
-Edit
-curl -u skunkuser:strongpassword \
-  -X POST "http://localhost:8088/ari/channels?endpoint=SIP/1000&extension=2000&context=default&priority=1"
-```
-
-## 🗺️ Architecture
-``` plaintext
-Copy
-Edit
-[ Client App ] <---> [ ARI REST API ] <---> [ Asterisk Core ] <---> [ SIP/WebRTC ]
-```
-- ARI enables real-time control of calls, bridges, and applications
-- Integrate with Node.js, Python (e.g. asterisk-ari), or Go
-
-## 🧪 Learning Outcomes
-This repository aligns with Revised Bloom’s Taxonomy for VoIP learning:
-
-Cognitive Level	Objective
-Remembering	Describe Asterisk and ARI architecture
-Understanding	Interpret JSON output from ARI endpoints
-Applying	Launch SIP calls via ARI
-Analyzing	Monitor and debug channel flows
-Evaluating	Compare ARI vs. AGI control
-Creating	Build a custom call routing application
-
-## 🧭 Resources
-- 📘 Asterisk ARI Documentation
-- 🔧 Asterisk Official Site
-- 🧪 VoIP Training – Skunkworks Africa
-
-## 📝 License
-This project is licensed under the MIT License — see the LICENSE file for details.
-
-Crafted by Skunkworks Academy — empowering Africa's next-gen telecom engineers. 🚀
+See [LICENSE](LICENSE). Skunkworks Academy learning content is subject to its applicable publication and assessment policies.
